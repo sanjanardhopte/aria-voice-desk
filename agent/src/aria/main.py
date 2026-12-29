@@ -17,8 +17,8 @@ server = AgentServer()
 async def handle_call(ctx: agents.JobContext) -> None:
     settings = VoiceSettings.from_json(ctx.job.metadata)
     session = AgentSession[CallSession](
-        userdata=CallSession.create(),
-        stt=deepgram.STT(model="nova-3", language="multi"),
+        userdata=await CallSession.create(),
+        stt=deepgram.STT(model="nova-3", language="hi"),
         llm=google.LLM(model="gemini-3.5-flash-lite"),
         tts=sarvam.TTS(
             target_language_code=settings.tts_language,
@@ -28,7 +28,7 @@ async def handle_call(ctx: agents.JobContext) -> None:
         ),
         turn_handling=TurnHandlingOptions(
             turn_detection=inference.TurnDetector(),
-            endpointing={"min_delay": 0.6},
+            endpointing={"min_delay": 0.6, "max_delay": 1.8},
         ),
     )
     await session.start(room=ctx.room, agent=Aria(settings))
@@ -37,4 +37,3 @@ async def handle_call(ctx: agents.JobContext) -> None:
 
 if __name__ == "__main__":
     agents.cli.run_app(server)
-    endpointing={"min_delay": 0.6, "max_delay": 1.8},
