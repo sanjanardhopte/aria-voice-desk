@@ -5,7 +5,8 @@ from livekit.plugins import deepgram, google, sarvam
 
 from aria.agent import Aria
 from aria.call import CallSession
-from aria.persona.prompt import GREETING
+from aria.persona.prompt import greeting_for
+from aria.persona.settings import VoiceSettings
 
 load_dotenv(find_dotenv(usecwd=True))
 
@@ -14,16 +15,26 @@ server = AgentServer()
 
 @server.rtc_session(agent_name="aria")
 async def handle_call(ctx: agents.JobContext) -> None:
+    settings = VoiceSettings.from_json(ctx.job.metadata)
     session = AgentSession[CallSession](
         userdata=CallSession.create(),
         stt=deepgram.STT(model="nova-3", language="multi"),
         llm=google.LLM(model="gemini-3.5-flash-lite"),
-        tts=sarvam.TTS(target_language_code="hi-IN", model="bulbul:v3", speaker="priya"),
-        turn_handling=TurnHandlingOptions(turn_detection=inference.TurnDetector()),
+        tts=sarvam.TTS(
+            target_language_code=settings.tts_language,
+            model="bulbul:v3",
+            speaker=settings.voice,
+            pace=settings.speed,
+        ),
+        turn_handling=TurnHandlingOptions(
+            turn_detection=inference.TurnDetector(),
+            endpointing={"min_delay": 0.6},
+        ),
     )
-    await session.start(room=ctx.room, agent=Aria())
-    await session.say(GREETING)
+    await session.start(room=ctx.room, agent=Aria(settings))
+    await session.say(greeting_for(settings))
 
 
 if __name__ == "__main__":
     agents.cli.run_app(server)
+    
