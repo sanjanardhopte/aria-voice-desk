@@ -2,7 +2,10 @@
 name = "aria"
 version = "0.1.0"
 requires-python = ">=3.12,<3.14"
-dependencies = []
+dependencies = [
+    "livekit-agents[deepgram,google,sarvam]~=1.8",
+    "python-dotenv>=1.2.5",
+]
 
 [build-system]
 requires = ["hatchling"]
