@@ -1,8 +1,7 @@
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
-from aria.data.memory import InMemoryOrderRepository
-from aria.data.seed import seed_orders
+from aria.data.factory import create_order_repository
+from aria.services.attempts import AttemptLimiter
 from aria.services.cancellation import CancellationGate
 from aria.services.orders import OrderService
 
@@ -19,10 +18,10 @@ class Handoff:
 class CallSession:
     orders: OrderService
     cancellations: CancellationGate = field(default_factory=CancellationGate)
+    attempts: AttemptLimiter = field(default_factory=AttemptLimiter)
     customers: dict[str, str] = field(default_factory=dict)
     handoff: Handoff | None = None
 
     @classmethod
-    def create(cls) -> "CallSession":
-        repository = InMemoryOrderRepository(lambda: seed_orders(datetime.now(UTC)))
-        return cls(OrderService(repository))
+    async def create(cls) -> "CallSession":
+        return cls(OrderService(await create_order_repository()))

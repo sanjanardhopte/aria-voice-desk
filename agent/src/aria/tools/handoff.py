@@ -9,7 +9,7 @@ from aria.domain.identifiers import normalize_order_id
 @function_tool
 async def transfer_to_human(
     context: RunContext[CallSession],
-    reason: Literal["damaged_item", "customer_request", "not_covered"],
+    reason: Literal["damaged_item", "customer_request", "not_covered", "verification_failed"],
     summary: str,
     order_id: str | None = None,
 ) -> dict:
@@ -21,6 +21,12 @@ async def transfer_to_human(
         order_id: Related order ID, if known.
     """
     call = context.userdata
+    if call.handoff:
+        return {
+            "result": "already_transferred",
+            "next_step": "Do not announce it again. Answer what the customer just said.",
+        }
     normalized_id = normalize_order_id(order_id or "")
     call.handoff = Handoff(reason, summary, call.customers.get(normalized_id), normalized_id)
     return {"result": "transferred"}
+    
