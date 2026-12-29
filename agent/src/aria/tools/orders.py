@@ -40,8 +40,13 @@ async def cancel_order(
     order = await _verified_order(call, order_id, phone_last4)
     if not is_cancellable(order):
         raise ToolError(f"{order.id} is {order.status} and cannot be cancelled.")
-    if not call.cancellations.confirm(order.id, _customer_turns(context)):
-        return {"result": "confirmation_required", "order_id": order.id, "item": order.item}
+    if not call.cancellations.confirm(order.id, _message_roles(context)):
+        return {
+            "result": "confirmation_required",
+            "order_id": order.id,
+            "item": order.item,
+            "next_step": "Ask for confirmation and wait. Do not call again until they answer.",
+        }
     try:
         cancelled = await call.orders.cancel(order.id, phone_last4)
     except CancellationNotAllowed as error:
@@ -58,6 +63,5 @@ async def _verified_order(call: CallSession, order_id: str, phone_last4: str) ->
     return order
 
 
-def _customer_turns(context: RunContext[CallSession]) -> int:
-    items = context.session.history.items
-    return sum(item.type == "message" and item.role == "user" for item in items)
+def _message_roles(context: RunContext[CallSession]) -> list[str]:
+    return [item.role for item in context.session.history.items if item.type == "message"]
