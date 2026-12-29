@@ -1,0 +1,63 @@
+from datetime import UTC, datetime
+
+from livekit.agents import RunContext, function_tool
+from livekit.agents.llm import ToolError
+
+from aria.call import CallSession
+from aria.domain.errors import CancellationNotAllowed, VerificationFailed
+from aria.domain.order import Order
+from aria.domain.policy import is_cancellable
+from aria.tools.presenter import order_details
+
+MISMATCH = "The order ID and phone digits did not match. Ask the customer to repeat both."
+
+
+@function_tool
+async def get_order_details(
+    context: RunContext[CallSession], order_id: str, phone_last4: str
+) -> dict:
+    """Look up an order after the customer has given both values.
+
+    Args:
+        order_id: Order ID spoken by the customer, such as ORD-103.
+        phone_last4: Last four digits of the customer's phone number.
+    """
+    order = await _verified_order(context.userdata, order_id, phone_last4)
+    return order_details(order, datetime.now(UTC))
+
+
+@function_tool
+async def cancel_order(
+    context: RunContext[CallSession], order_id: str, phone_last4: str
+) -> dict:
+    """Cancel an order. The first call asks for confirmation. Call again after a clear yes.
+
+    Args:
+        order_id: Order ID spoken by the customer.
+        phone_last4: Last four digits of the customer's phone number.
+    """
+    call = context.userdata
+    order = await _verified_order(call, order_id, phone_last4)
+    if not is_cancellable(order):
+        raise ToolError(f"{order.id} is {order.status} and cannot be cancelled.")
+    if not call.cancellations.confirm(order.id, _customer_turns(context)):
+        return {"result": "confirmation_required", "order_id": order.id, "item": order.item}
+    try:
+        cancelled = await call.orders.cancel(order.id, phone_last4)
+    except CancellationNotAllowed as error:
+        raise ToolError(str(error)) from error
+    return {"result": "cancelled", "order_id": cancelled.id}
+
+
+async def _verified_order(call: CallSession, order_id: str, phone_last4: str) -> Order:
+    try:
+        order = await call.orders.find_verified(order_id, phone_last4)
+    except VerificationFailed as error:
+        raise ToolError(MISMATCH) from error
+    call.customers[order.id] = order.customer
+    return order
+
+
+def _customer_turns(context: RunContext[CallSession]) -> int:
+    items = context.session.history.items
+    return sum(item.type == "message" and item.role == "user" for item in items)
