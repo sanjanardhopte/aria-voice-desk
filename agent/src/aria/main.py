@@ -37,4 +37,4 @@ async def handle_call(ctx: agents.JobContext) -> None:
 
 if __name__ == "__main__":
     agents.cli.run_app(server)
-    
+    endpointing={"min_delay": 0.6, "max_delay": 1.8},
