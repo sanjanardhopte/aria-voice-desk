@@ -5,6 +5,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
     "livekit-agents[deepgram,google,sarvam]~=1.8",
     "python-dotenv>=1.2.5",
+    "supabase>=2.34.3",
 ]
 
 [build-system]
