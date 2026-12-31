@@ -11,8 +11,14 @@ def is_cancellable(order: Order) -> bool:
 
 
 def is_return_window_open(order: Order, now: datetime) -> bool:
-    return order.delivered_at is not None and now - order.delivered_at <= RETURN_WINDOW
+    if order.delivered_at is None:
+        return False
+    elapsed = now - order.delivered_at
+    return timedelta(0) <= elapsed <= RETURN_WINDOW
 
 
 def is_damage_window_open(order: Order, now: datetime) -> bool:
-    return order.delivered_at is not None and now - order.delivered_at <= DAMAGE_REPORT_WINDOW
+    if order.delivered_at is None:
+        return False
+    elapsed = now - order.delivered_at
+    return timedelta(0) <= elapsed <= DAMAGE_REPORT_WINDOW

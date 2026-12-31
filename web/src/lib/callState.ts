@@ -10,22 +10,43 @@ type Input = {
   hasCall: boolean;
 };
 
-const ACTIVITY: Partial<Record<AgentState, string>> = {
-  listening: "Waiting for you",
-  thinking: "Thinking",
-  speaking: "Aria is speaking",
-};
-
 export function callView(input: Input) {
-  const { failure, handedOff, starting, connected, agent, speaking, hasCall } = input;
-  if (handedOff) {
-    return { link: connected ? "Connected" : "Call closed", status: "Handed to human support" };
+  if (input.handedOff) {
+    return {
+      link: "Handoff prepared",
+      status: "Human support integration required",
+    };
   }
-  if (failure) return { link: failure, status: "Call not active" };
-  if (starting) return { link: "Connecting", status: "Starting call" };
-  if (!connected) return { link: "Not connected", status: hasCall ? "Call ended" : "Ready to call" };
 
-  const activity = agent === "listening" && speaking ? "Listening" : ACTIVITY[agent];
-  if (!activity) return { link: "Connecting", status: "Waking Aria, this can take up to 20 seconds" };
-  return { link: "Connected", status: activity };
+  if (input.failure) {
+    return { link: "Unavailable", status: input.failure };
+  }
+
+  if (input.starting) {
+    return { link: "Connecting", status: "Starting your call…" };
+  }
+
+  if (!input.connected) {
+    return {
+      link: "Offline",
+      status: input.hasCall ? "Call ended" : "Ready to start",
+    };
+  }
+
+  if (input.agent === "speaking") {
+    return { link: "Connected", status: "Aria is speaking" };
+  }
+
+  if (input.agent === "thinking") {
+    return { link: "Connected", status: "Aria is thinking" };
+  }
+
+  if (input.agent === "listening") {
+    return {
+      link: "Connected",
+      status: input.speaking ? "Listening to you" : "Waiting for you",
+    };
+  }
+
+  return { link: "Connected", status: "Waiting for Aria…" };
 }

@@ -8,6 +8,7 @@ def order_details(order: Order, now: datetime) -> dict[str, str | int | bool | N
     return {
         "order_id": order.id,
         "customer": order.customer,
+        "customer_verified": True,
         "item": order.item,
         "value_in_rupees": order.value,
         "payment": order.payment,

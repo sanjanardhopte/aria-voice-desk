@@ -8,15 +8,24 @@ from aria.persona.settings import Language, VoiceSettings
 from aria.services.cancellation import Execution
 from aria.services.cancellation_flow import resolve_cancellation
 from aria.tools.handoff import transfer_to_human
-from aria.tools.orders import cancel_order, get_order_details
+from aria.tools.orders import cancel_order, get_order_details, request_return
 from aria.tools.publisher import publish_order
 
 
 class Aria(Agent):
     def __init__(self, settings: VoiceSettings) -> None:
         super().__init__(
-            instructions=build_instructions(settings),
-            tools=[get_order_details, cancel_order, transfer_to_human],
+            instructions=(
+                build_instructions(settings)
+                + "\n\nRETURN REQUEST RULES: For a return request, first use "
+                "request_return to verify the order and seven-day delivery window. "
+                "Ask whether the item is unopened, unused, and in its original "
+                "packaging. Only when all three are confirmed may you prepare a "
+                "human handoff using reason return_request. Never claim that a "
+                "return was approved, submitted, refunded, or completed. A human "
+                "support integration is required."
+            ),
+            tools=[get_order_details, cancel_order, request_return, transfer_to_human],
         )
         self._auto_language = settings.language is Language.AUTO
         self._reply_language: str | None = None

@@ -3,6 +3,7 @@ export type Line = { id: string; speaker: "customer" | "aria"; text: string; at:
 export type OrderInfo = {
   order_id: string;
   customer: string;
+  customer_verified?: boolean;
   item: string;
   value_in_rupees: number;
   payment: string;
@@ -16,4 +17,5 @@ export type Handoff = {
   summary: string;
   customer: string | null;
   order_id: string | null;
+  customer_verified: boolean;
 };

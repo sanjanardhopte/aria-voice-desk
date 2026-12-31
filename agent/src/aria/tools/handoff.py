@@ -5,32 +5,48 @@ from typing import Literal
 from livekit.agents import RunContext, function_tool
 
 from aria.call import CallSession, Handoff
-from aria.domain.identifiers import normalize_order_id
 from aria.tools.publisher import publish
 
 
 @function_tool
 async def transfer_to_human(
     context: RunContext[CallSession],
-    reason: Literal["damaged_item", "customer_request", "not_covered", "verification_failed"],
+    reason: Literal["damaged_item", "customer_request", "not_covered", "verification_failed", "return_request"],
     summary: str,
     order_id: str | None = None,
 ) -> dict:
-    """Hand the call to a human support person.
+    """Prepare a human-support handoff.
 
     Args:
-        reason: Why the call is being handed over.
-        summary: One or two English sentences so the customer need not repeat themselves.
-        order_id: Related order ID, if known.
+        reason: Why the customer needs human support.
+        summary: One or two concise sentences describing the customer's request.
+        order_id: Optional order reference. Verified session data takes precedence.
     """
     call = context.userdata
-    if call.handoff:
+
+    if call.handoff is not None:
         return {
-            "result": "already_transferred",
-            "next_step": "Do not announce it again. Answer what the customer just said.",
+            "result": "already_prepared",
+            "next_step": "The handoff is already prepared. Do not announce another transfer.",
         }
-    normalized_id = normalize_order_id(order_id or "")
-    call.handoff = Handoff(reason, summary, call.customers.get(normalized_id), normalized_id)
+
+    # Never trust an order ID supplied only by the language model.
+    verified = call.verified_order
+    call.handoff = Handoff(
+        reason=reason,
+        summary=summary[:1000],
+        customer=verified.customer if verified else None,
+        order_id=verified.id if verified else None,
+        customer_verified=verified is not None,
+    )
+
     context.session.input.set_audio_enabled(False)
-    await publish(handoff=json.dumps(asdict(call.handoff)))
-    return {"result": "transferred", "next_step": "Say once you are connecting them, then stop."}
+    await publish(handoff=json.dumps(asdict(call.handoff), ensure_ascii=False))
+
+    return {
+        "result": "handoff_prepared",
+        "next_step": (
+            "Tell the customer their request has been prepared for human support. "
+            "Do not claim that a human has joined or that a live transfer is complete."
+        ),
+    }

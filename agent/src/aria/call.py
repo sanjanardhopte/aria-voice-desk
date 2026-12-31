@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from aria.data.factory import create_order_repository
+from aria.domain.order import Order
 from aria.persona.settings import Language
 from aria.services.attempts import AttemptLimiter
 from aria.services.cancellation import CancellationGate
@@ -13,6 +14,7 @@ class Handoff:
     summary: str
     customer: str | None
     order_id: str | None
+    customer_verified: bool = False
 
 
 @dataclass(slots=True)
@@ -21,6 +23,7 @@ class CallSession:
     cancellations: CancellationGate = field(default_factory=CancellationGate)
     attempts: AttemptLimiter = field(default_factory=AttemptLimiter)
     customers: dict[str, str] = field(default_factory=dict)
+    verified_order: Order | None = None
     handoff: Handoff | None = None
     language: Language = Language.AUTO
 

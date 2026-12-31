@@ -23,33 +23,65 @@ export function Transcript({ lines, active }: Props) {
 
   useEffect(() => {
     const element = box.current;
-    if (element && follow.current) element.scrollTop = element.scrollHeight;
+    if (element && follow.current) {
+      element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
+    }
   }, [lines]);
 
   return (
     <ol
       ref={box}
-      onScroll={({ currentTarget: el }) => {
-        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      aria-label="Call transcript"
+      onScroll={({ currentTarget: element }) => {
+        follow.current =
+          element.scrollHeight - element.scrollTop - element.clientHeight < 80;
       }}
-      className="h-[55vh] space-y-4 overflow-y-auto p-4"
+      className="h-[min(58vh,38rem)] min-h-72 space-y-5 overflow-y-auto p-4 sm:p-6"
     >
-      {!entries.length && <li className="text-slate-400">The conversation will appear here.</li>}
+      {!entries.length && (
+        <li className="flex min-h-48 items-center justify-center text-center text-sm text-stone-400">
+          Your conversation with Aria will appear here.
+        </li>
+      )}
+
       {entries.map((line, index) => {
         const live = index === entries.length - 1 && line.speaker === active;
-        const tone = line.speaker === "aria" ? "bg-violet-500/10" : "bg-sky-500/10";
+        const aria = line.speaker === "aria";
+
         return (
-          <li key={line.id} className="grid grid-cols-[5.5rem_1fr] gap-3">
+          <li
+            key={line.id}
+            className={`grid grid-cols-[5rem_minmax(0,1fr)] gap-3 sm:grid-cols-[6rem_minmax(0,1fr)] ${
+              aria ? "" : "pl-2 sm:pl-8"
+            }`}
+          >
             <div className="pt-2">
-              <p className="text-sm font-medium">{line.speaker === "aria" ? "Aria" : "Customer"}</p>
-              <p className="text-xs text-slate-500">{new Date(line.at).toLocaleTimeString()}</p>
+              <p className="text-sm font-semibold text-stone-700">
+                {aria ? "Aria" : "Customer"}
+              </p>
+              <p className="mt-1 text-xs tabular-nums text-stone-400">
+                {new Date(line.at).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                })}
+              </p>
             </div>
+
             <p
-              className={`rounded-lg border px-4 py-3 break-words ${tone} ${
-                live ? "border-violet-400 font-semibold text-white" : "border-white/10 text-slate-300"
+              aria-live={live ? "polite" : undefined}
+              className={`break-words rounded-2xl border px-4 py-3 text-sm leading-7 ${
+                live
+                  ? "border-teal-700/40 bg-teal-50 font-semibold text-stone-900"
+                  : aria
+                    ? "border-stone-200 bg-white text-stone-700"
+                    : "border-stone-200 bg-[#f7f6f2] text-stone-700"
               }`}
             >
               {line.text}
+              {live && (
+                <span className="ml-2 inline-block size-1.5 rounded-full bg-teal-700 align-middle" />
+              )}
             </p>
           </li>
         );

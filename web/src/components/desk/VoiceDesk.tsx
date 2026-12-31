@@ -1,7 +1,7 @@
 "use client";
 
 import { type AgentState, LiveKitRoom } from "@livekit/components-react";
-import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
+import { Activity, Clock3, Headphones, Mic, MicOff, Phone, PhoneOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { CallFeed } from "@/components/call/CallFeed";
@@ -10,14 +10,12 @@ import { Transcript } from "@/components/call/Transcript";
 import { useCall } from "@/hooks/useCall";
 import { useRecordCall } from "@/hooks/useCallHistory";
 import type { Handoff, Line, OrderInfo } from "@/lib/types";
+import { callView } from "@/lib/callState";
 
+import { useSettings } from "@/hooks/useSettings";
 import { CallHistory } from "./CallHistory";
 import { OrderPanel } from "./OrderPanel";
 import { SampleOrders } from "./SampleOrders";
-
-import { useSettings } from "@/hooks/useSettings";
-import { callView } from "@/lib/callState";
-
 import { SettingsPanel } from "./SettingsPanel";
 
 export function VoiceDesk() {
@@ -29,11 +27,12 @@ export function VoiceDesk() {
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [history, setHistory] = useState(false);
-  useRecordCall(connection !== null, { lines, order, handoff });
 
   const { settings, save } = useSettings();
+  useRecordCall(connection !== null, { lines, order, handoff });
+
   const failAgent = useCallback(
-    () => fail("Aria unavailable", "Aria did not join. Check that the agent is running."),
+    () => fail("Aria unavailable", "Aria did not join. Check that the voice agent is running."),
     [fail],
   );
 
@@ -43,19 +42,23 @@ export function VoiceDesk() {
 
   useEffect(() => {
     if (!connection) return;
-    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
-    return () => clearInterval(timer);
+    const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
   }, [connection]);
 
-  function startCall() {
+  const startCall = useCallback(() => {
     setLines([]);
     setOrder(null);
+    setHandoff(null);
     setSeconds(0);
+    setSpeaking(false);
     setAgent("disconnected");
     void start(settings);
-  }
+  }, [settings, start]);
 
-  const ready = agent === "listening" || agent === "thinking" || agent === "speaking";
+  const ready =
+    agent === "listening" || agent === "thinking" || agent === "speaking";
+
   const { link, status } = callView({
     failure: error?.title ?? null,
     handedOff: handoff !== null,
@@ -65,75 +68,176 @@ export function VoiceDesk() {
     speaking,
     hasCall: lines.length > 0,
   });
-  const active = !connection ? null : agent === "speaking" ? "aria" : speaking ? "customer" : null;
-  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-  const button = "flex items-center gap-2 rounded-lg px-5 py-2 font-medium disabled:opacity-50";
+
+  const active = !connection
+    ? null
+    : agent === "speaking"
+      ? "aria"
+      : speaking
+        ? "customer"
+        : null;
+
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(
+    seconds % 60,
+  ).padStart(2, "0")}`;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-6 py-4">
-        <div>
-          <h1 className="text-lg font-semibold">Aria Voice Desk</h1>
-          <p className="text-sm text-slate-400">Aura Skincare support</p>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          <button
-            onClick={() => setHistory(!history)}
-            className="rounded-lg border border-white/10 px-3 py-1 hover:bg-white/10"
-          >
-            {history ? "Back to live call" : "Call history"}
-          </button>
-          <p className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1">
-            <span
-              className={`size-2 rounded-full ${link === "Connected" ? "bg-emerald-400" : error ? "bg-red-400" : "bg-slate-500"}`}
-              aria-hidden
-            />
-            {link}
-          </p>
+    <div className="min-h-screen bg-[#f5f4ef] text-stone-800">
+      <header className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-[#e9f3ef] text-teal-900">
+              <Headphones className="size-5" aria-hidden />
+            </div>
+            <div>
+              <p className="text-base font-semibold tracking-tight text-stone-900">
+                Aria Voice Desk
+              </p>
+              <p className="text-xs text-stone-500">
+                Aura Skincare · Customer support operations
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-stone-600">
+              <span
+                className={`size-2 rounded-full ${
+                  connection
+                    ? "bg-emerald-600"
+                    : handoff
+                      ? "bg-amber-600"
+                      : error
+                        ? "bg-red-600"
+                        : "bg-stone-400"
+                }`}
+                aria-hidden
+              />
+              {link}
+            </div>
+            <button
+              type="button"
+              onClick={() => setHistory((value) => !value)}
+              className="rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+            >
+              {history ? "Return to desk" : "Call history"}
+            </button>
+          </div>
         </div>
       </header>
 
-      {history && <CallHistory />}
+      {history ? (
+        <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+          <CallHistory />
+        </main>
+      ) : (
+        <main className="mx-auto grid max-w-[1600px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[17rem_minmax(0,1fr)_19rem] lg:px-8">
+          <aside className="min-w-0">
+            <SettingsPanel
+              settings={settings}
+              locked={connection !== null || starting}
+              onChange={save}
+            />
+          </aside>
 
-      <div hidden={history}>
-      <main className="mx-auto grid max-w-7xl gap-4 p-4 lg:grid-cols-[16rem_minmax(0,1fr)_18rem]">
-        <SettingsPanel settings={settings} locked={connection !== null || starting} onChange={save} />
-        <div className="order-first min-w-0 space-y-4 lg:order-none">
-          {handoff && <HandoffPanel handoff={handoff} />}
-          {error && <p role="alert" className="text-red-400">{error.message}</p>}
-          <section className="rounded-xl border border-white/10 bg-white/5">
-            <div className="flex items-center justify-between border-b border-white/10 p-4">
-              <h2 className="font-semibold">Conversation · {clock}</h2>
-              <p role="status" className="text-sm font-medium text-violet-300">{status}</p>
-            </div>
-            <Transcript lines={lines} active={active} />
+          <section className="min-w-0 space-y-4">
+            {handoff && <HandoffPanel handoff={handoff} />}
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+              >
+                <p className="font-semibold">{error.title}</p>
+                <p className="mt-1">{error.message}</p>
+              </div>
+            )}
+
+            <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-4 py-4 sm:px-6">
+                <div>
+                  <h2 className="text-sm font-semibold text-stone-900">
+                    Live conversation
+                  </h2>
+                  <p className="mt-1 text-xs text-stone-500">
+                    Customer and assistant transcript
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1.5 text-xs tabular-nums text-stone-500">
+                    <Clock3 className="size-3.5" aria-hidden />
+                    {clock}
+                  </span>
+                  <span
+                    role="status"
+                    className="flex items-center gap-1.5 rounded-full bg-[#e9f3ef] px-3 py-1.5 text-xs font-semibold text-teal-900"
+                  >
+                    <Activity className="size-3.5" aria-hidden />
+                    {status}
+                  </span>
+                </div>
+              </div>
+
+              <Transcript lines={lines} active={active} />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-[#fbfaf7] px-4 py-4 sm:px-6">
+                <p className="flex items-center gap-2 text-xs text-stone-500">
+                  {connection && ready && !handoff ? (
+                    <Mic className="size-4 text-teal-800" aria-hidden />
+                  ) : (
+                    <MicOff className="size-4 text-stone-400" aria-hidden />
+                  )}
+                  {handoff
+                    ? "Microphone disabled for this handoff"
+                    : connection && ready
+                      ? "Microphone active"
+                      : connection
+                        ? "Waiting for the voice agent"
+                        : "Microphone inactive"}
+                </p>
+
+                {!handoff &&
+                  (connection ? (
+                    <button
+                      type="button"
+                      onClick={end}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#8b3430] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#702923]"
+                    >
+                      <PhoneOff className="size-4" aria-hidden />
+                      End call
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={startCall}
+                      disabled={starting}
+                      className="inline-flex items-center gap-2 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <Phone className="size-4" aria-hidden />
+                      {starting ? "Starting call…" : "Start a call"}
+                    </button>
+                  ))}
+
+                {handoff && !connection && (
+                  <button
+                    type="button"
+                    onClick={startCall}
+                    disabled={starting}
+                    className="rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-50 disabled:opacity-60"
+                  >
+                    Start a new demo call
+                  </button>
+                )}
+              </div>
+            </section>
           </section>
 
-          {!handoff && (
-            <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="flex items-center gap-2 text-sm text-slate-300">
-                {connection && ready ? <Mic className="size-4" /> : <MicOff className="size-4" />}
-                {connection && ready ? "Microphone on" : "Microphone off"}
-              </p>
-              {connection ? (
-                <button onClick={end} className={`${button} bg-red-600`}>
-                  <PhoneOff className="size-4" /> End Call
-                </button>
-              ) : (
-                <button onClick={startCall} disabled={starting} className={`${button} bg-violet-600`}>
-                  <Phone className="size-4" /> {starting ? "Starting…" : "Start Call"}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <aside className="space-y-4">
-          <OrderPanel order={order} />
-          <SampleOrders />
-        </aside>
-      </main>
-      </div>
+          <aside className="min-w-0 space-y-4">
+            <OrderPanel order={order} />
+            <SampleOrders />
+          </aside>
+        </main>
+      )}
 
       {connection && (
         <LiveKitRoom
@@ -142,8 +246,12 @@ export function VoiceDesk() {
           connect
           audio
           onDisconnected={end}
-          onError={() => fail("Connection error", "Check your network and try again.")}
-          onMediaDeviceFailure={() => fail("Microphone blocked", "Allow microphone access and try again.")}
+          onError={() =>
+            fail("Connection error", "Check your network and try again.")
+          }
+          onMediaDeviceFailure={() =>
+            fail("Microphone blocked", "Allow microphone access and try again.")
+          }
         >
           <CallFeed
             onState={setAgent}
