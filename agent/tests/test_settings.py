@@ -50,7 +50,7 @@ def test_auto_and_hinglish_use_multilingual_speech_recognition():
         VoiceSettings.from_json(
             '{"language":"english"}'
         ).stt_language
-        == "en"
+        == "multi"
     )
 
     assert (

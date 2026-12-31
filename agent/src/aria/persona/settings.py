@@ -43,7 +43,7 @@ class VoiceSettings:
     def stt_language(self) -> str:
         return {
             Language.AUTO: "multi",
-            Language.ENGLISH: "en",
+            Language.ENGLISH: "multi",
             Language.HINDI: "hi",
             Language.HINGLISH: "multi",
         }[self.language]
