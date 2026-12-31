@@ -57,11 +57,8 @@ export function HandoffPanel({ handoff }: { handoff: Handoff }) {
           <ShieldCheck className="size-4 text-amber-700" aria-hidden />
           Case prepared · awaiting human-support integration
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
-          <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
-            <span className="size-2 rounded-full bg-amber-600" aria-hidden />
-            Awaiting human-support integration
-          </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden>
+          <div className="h-full w-2/3 animate-pulse rounded-full bg-amber-500 motion-reduce:animate-none" />
         </div>
         <p className="mt-2 text-xs leading-5 text-stone-500">
           This case has been prepared, but it has not been sent to a staffed support

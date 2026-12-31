@@ -160,3 +160,10 @@ class Aria(Agent):
                 # Match speech synthesis to the selected language.
                 code = "en-IN" if self._reply_language == "English" else "hi-IN"
                 self.session.tts.update_options(target_language_code=code)
+        else:
+            # the manager's choice wins, whatever the customer speaks
+            chosen = self._settings.language.value.title()
+            turn_ctx.add_message(
+                role="system",
+                content=f"Reply only in {chosen}, even if the customer used another language.",
+            )

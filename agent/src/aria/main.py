@@ -1,4 +1,6 @@
 import asyncio
+import json
+from dataclasses import asdict
 
 from dotenv import find_dotenv, load_dotenv
 from livekit import agents
@@ -11,7 +13,8 @@ from livekit.agents import (
 from livekit.plugins import deepgram, google, sarvam
 
 from aria.agent import Aria
-from aria.call import CallSession
+from aria.backstop import promised_handoff
+from aria.call import CallSession, Handoff
 from aria.data.factory import create_order_repository
 from aria.persona.prompt import greeting_for
 from aria.persona.settings import VoiceSettings
@@ -83,9 +86,16 @@ async def handle_call(ctx: agents.JobContext) -> None:
 
     async def follow_up() -> None:
         # check in once, then end the call politely
-        await session.say("Are you still there?")
+        hindi = settings.language.value in ("hindi", "hinglish") or (
+            aria._reply_language or ""
+        ).startswith("Hin")
+        await session.say("क्या आप अभी भी हैं?" if hindi else "Are you still there?")
         await asyncio.sleep(8)
-        await session.say("I will end the call now. Thank you for contacting Aura Skincare.")
+        await session.say(
+            "मैं अब call बंद कर रही हूँ। धन्यवाद।"
+            if hindi
+            else "I will end the call now. Thank you for contacting Aura Skincare."
+        )
         await ctx.delete_room()
 
     def on_user_state(event) -> None:
@@ -96,7 +106,33 @@ async def handle_call(ctx: agents.JobContext) -> None:
         elif event.new_state == "away" and not silence and not session.userdata.handoff:
             silence = run(follow_up())
 
+    async def show_handoff(summary: str) -> None:
+        # aria promised a person without calling the tool, so do it in code
+        call = session.userdata
+        order = call.verified_order
+        call.handoff = Handoff(
+            reason="customer_request",
+            summary=summary[:1000],
+            customer=order.customer if order else None,
+            order_id=order.id if order else None,
+            customer_verified=order is not None,
+        )
+        session.input.set_audio_enabled(False)
+        data = json.dumps(asdict(call.handoff), ensure_ascii=False)
+        await ctx.room.local_participant.set_attributes({"handoff": data})
+
     def on_item(event) -> None:
+        item = event.item
+        promised = getattr(item, "role", None) == "assistant" and promised_handoff(
+            item.text_content or ""
+        )
+        if promised and not session.userdata.handoff:
+            said = [
+                i.text_content or ""
+                for i in session.history.items
+                if i.type == "message" and i.role == "user"
+            ]
+            run(show_handoff("Customer said: " + " ".join(said[-3:])))
         latency = getattr(event.item, "metrics", {}).get("e2e_latency")
         if latency:
             run(ctx.room.local_participant.set_attributes({"latency": f"{latency:.1f}"}))

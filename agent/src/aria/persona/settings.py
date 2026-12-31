@@ -44,7 +44,7 @@ class VoiceSettings:
         return {
             Language.AUTO: "multi",
             Language.ENGLISH: "multi",
-            Language.HINDI: "hi",
+            Language.HINDI: "multi",
             Language.HINGLISH: "multi",
         }[self.language]
 
