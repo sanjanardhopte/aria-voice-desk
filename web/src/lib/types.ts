@@ -1,0 +1,19 @@
+export type Line = { id: string; speaker: "customer" | "aria"; text: string; at: number };
+
+export type OrderInfo = {
+  order_id: string;
+  customer: string;
+  item: string;
+  value_in_rupees: number;
+  payment: string;
+  status: string;
+  courier: string | null;
+  expected_delivery: string | null;
+};
+
+export type Handoff = {
+  reason: string;
+  summary: string;
+  customer: string | null;
+  order_id: string | null;
+};
