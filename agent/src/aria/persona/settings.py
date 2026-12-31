@@ -50,7 +50,8 @@ class VoiceSettings:
 
     @property
     def tts_language(self) -> str:
-        return "en-IN" if self.language is Language.ENGLISH else "hi-IN"
+        hindi = self.language in (Language.HINDI, Language.HINGLISH)
+        return "hi-IN" if hindi else "en-IN"
 
     @classmethod
     def from_json(cls, raw: str) -> "VoiceSettings":

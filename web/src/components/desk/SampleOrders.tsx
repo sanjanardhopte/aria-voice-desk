@@ -9,10 +9,10 @@ const SAMPLES = [
 
 export function SampleOrders() {
   return (
-    <section className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
+    <section className="rounded-xl border border-stone-200 bg-white p-4 text-sm">
       <h2 className="mb-3 text-base font-semibold">Test orders</h2>
       <table className="w-full text-left">
-        <thead className="text-slate-400">
+        <thead className="text-stone-500">
           <tr><th>Order</th><th>Phone</th><th>Original status</th></tr>
         </thead>
         <tbody>

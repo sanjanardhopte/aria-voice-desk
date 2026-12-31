@@ -14,7 +14,7 @@ function getTokenLimiter() {
   if (!tokenLimiter) {
     tokenLimiter = new Ratelimit({
       redis: new Redis({ url, token }),
-      limiter: Ratelimit.slidingWindow(5, "10 m"),
+      limiter: Ratelimit.slidingWindow(20, "10 m"),
       analytics: false,
       prefix: "aria:token",
     });

@@ -21,6 +21,8 @@ type Props = {
   onHandoff: (handoff: Handoff) => void;
   onFinished: () => void;
   onFail: (message: string) => void;
+  onLatency: (value: string) => void;
+  reset: number;
   liveSettingsRequest: { id: number; speed: number; tone: Settings["tone"] } | null;
   onLiveSettingsResult: (id: number, ok: boolean, message: string) => void;
 };
@@ -47,6 +49,9 @@ export function CallFeed(props: Props) {
 
   const order = agentAttributes?.order;
   const handoff = agentAttributes?.handoff;
+  const latency = agentAttributes?.latency;
+  const { onLatency, reset } = props;
+  const lastReset = useRef(reset);
   const ready =
     state === "listening" || state === "thinking" || state === "speaking";
 
@@ -175,6 +180,18 @@ export function CallFeed(props: Props) {
 
     return () => window.clearTimeout(timer);
   }, [ready, onFail]);
+
+  useEffect(() => {
+    if (latency) onLatency(latency);
+  }, [latency, onLatency]);
+
+  useEffect(() => {
+    if (!agent || reset === lastReset.current) return;
+    lastReset.current = reset;
+    void localParticipant
+      .performRpc({ destinationIdentity: agent.identity, method: "aria.reset_demo", payload: "" })
+      .catch(() => onFail("Could not reset the demo data."));
+  }, [reset, agent, localParticipant, onFail]);
 
   return <RoomAudioRenderer />;
 }

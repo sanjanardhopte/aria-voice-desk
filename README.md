@@ -119,7 +119,7 @@ aria-voice-desk/
 - Google AI API key.
 - Sarvam API key.
 - Supabase project (optional for in-memory demo mode).
-- Upstash Redis credentials (optional for shared rate limiting).
+- Upstash Redis credentials (required by the web app to issue call tokens).
 
 ## Environment configuration
 
@@ -146,8 +146,8 @@ Never commit either file. Never place provider secrets in client-side variables 
 |---|---|
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SECRET_KEY` | Server-side Supabase access |
-| `UPSTASH_REDIS_REST_URL` | Shared rate limiting |
-| `UPSTASH_REDIS_REST_TOKEN` | Shared rate limiting |
+| `UPSTASH_REDIS_REST_URL` | Required by the web app |
+| `UPSTASH_REDIS_REST_TOKEN` | Required by the web app |
 
 The agent can use in-memory demo data when Supabase is not configured. In-memory data is not durable across agent restarts.
 
@@ -243,6 +243,20 @@ For production operation, use a managed worker process or container platform wit
 - Treat model output as untrusted for business-critical actions.
 - Enforce cancellation eligibility and confirmation in application code rather than relying only on prompt instructions.
 - Use least-privilege credentials and rotate any secret that may have been exposed.
+
+## My option: manager dashboard
+
+It helps the Aura support manager see how many calls were handled, how many ended without a
+handoff, why calls were handed off and which need follow-up. I chose it because it turns call
+history into a to-do list. It is basic and covers the calls saved in one browser.
+
+## Not built yet
+
+- Voice preview buttons.
+- Full structured call record (intent, tools used, sentiment, summary).
+- Server-side call history.
+- Response time is shown for the latest reply only.
+- Demo data can be reset only during a call.
 
 ## Assignment scope
 

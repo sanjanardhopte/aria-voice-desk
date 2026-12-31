@@ -33,6 +33,8 @@ export function VoiceDesk() {
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [history, setHistory] = useState(false);
+  const [latency, setLatency] = useState("");
+  const [reset, setReset] = useState(0);
 
   const { settings, save } = useSettings();
   const [liveSettingsRequest, setLiveSettingsRequest] = useState<LiveSettingsRequest | null>(null);
@@ -124,6 +126,7 @@ export function VoiceDesk() {
     setOrder(null);
     setHandoff(null);
     setSeconds(0);
+    setLatency("");
     setSpeaking(false);
     setAgent("disconnected");
     void start(settings);
@@ -242,7 +245,7 @@ export function VoiceDesk() {
                 <div className="flex items-center gap-3">
                   <span className="flex items-center gap-1.5 text-xs tabular-nums text-stone-500">
                     <Clock3 className="size-3.5" aria-hidden />
-                    {clock}
+                    {clock}{latency && ` · last reply ${latency}s`}
                   </span>
                   <span
                     role="status"
@@ -311,6 +314,14 @@ export function VoiceDesk() {
           <aside className="min-w-0 space-y-4">
             <OrderPanel order={order} />
             <SampleOrders />
+            <button
+              type="button"
+              onClick={() => setReset((value) => value + 1)}
+              disabled={!connection || !ready}
+              className="w-full rounded-lg border border-stone-300 bg-white p-2 text-sm disabled:opacity-50"
+            >
+              Reset demo data (during a call)
+            </button>
           </aside>
         </main>
       )}
@@ -337,6 +348,8 @@ export function VoiceDesk() {
             onHandoff={updateHandoff}
             onFinished={end}
             onFail={failAgent}
+            onLatency={setLatency}
+            reset={reset}
             liveSettingsRequest={liveSettingsRequest}
             onLiveSettingsResult={handleLiveSettingsResult}
           />
