@@ -5,11 +5,9 @@ from livekit.agents import RunContext, function_tool
 from aria.call import CallSession, Handoff
 from aria.domain.identifiers import normalize_order_id
 
-HANDED_OFF = (
-    "A handoff is already raised. Announce it only once. After that, never repeat it and answer "
-    "the customer normally. If they ask to stop it, say their request is noted."
-)
-
+import json
+from dataclasses import asdict 
+from aria.tools.publisher import publish
 
 @function_tool
 async def transfer_to_human(
@@ -33,6 +31,6 @@ async def transfer_to_human(
         }
     normalized_id = normalize_order_id(order_id or "")
     call.handoff = Handoff(reason, summary, call.customers.get(normalized_id), normalized_id)
-    agent = context.session.current_agent
-    await agent.update_instructions(f"{agent.instructions}\n{HANDED_OFF}")
-    return {"result": "transferred"}
+    context.session.input.set_audio_enabled(False)
+    await publish(handoff=json.dumps(asdict(call.handoff)))
+    return {"result": "transferred", "next_step": "Say once you are connecting them, then stop."}
