@@ -2,7 +2,7 @@ import time
 
 from livekit.agents import Agent, llm
 
-from aria.persona.language import detect_language
+from aria.persona.language import detect_explicit_language_request, detect_language
 from aria.persona.prompt import build_instructions
 from aria.persona.settings import Language, VoiceSettings
 from aria.services.cancellation import Execution
@@ -29,6 +29,7 @@ class Aria(Agent):
         )
         self._auto_language = settings.language is Language.AUTO
         self._reply_language: str | None = None
+        self._explicit_language: str | None = None
 
     async def on_user_turn_completed(
         self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage
@@ -57,8 +58,18 @@ class Aria(Agent):
             await publish_order(order)
 
         if self._auto_language:
-            heard = detect_language(new_message.text_content or "")
-            self._reply_language = heard or self._reply_language
+            spoken_text = new_message.text_content or ""
+
+            requested_language = detect_explicit_language_request(spoken_text)
+            if requested_language:
+                self._explicit_language = requested_language
+
+            if self._explicit_language:
+                self._reply_language = self._explicit_language
+            else:
+                heard = detect_language(spoken_text)
+                self._reply_language = heard or self._reply_language
+
             if self._reply_language:
                 # the voice reads digits in this language
                 code = "en-IN" if self._reply_language == "English" else "hi-IN"
@@ -68,9 +79,11 @@ class Aria(Agent):
                     content=(
                         f"LANGUAGE REQUIREMENT: Reply entirely in "
                         f"{self._reply_language}. This language is supported. "
-                        "Do not claim that you can only speak English. "
-                        "Do not say this language is unavailable. "
-                        "Your spoken response and your statement about "
-                        "language availability must agree."
+                        "An explicit customer language preference remains in "
+                        "effect until another language is explicitly requested. "
+                        "Do not switch based only on incidental words, names, "
+                        "or order details. Do not claim that you can only speak "
+                        "English or that another supported language is "
+                        "unavailable."
                     ),
                 )

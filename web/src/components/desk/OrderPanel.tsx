@@ -29,14 +29,14 @@ export function OrderPanel({ order }: { order: OrderInfo | null }) {
   ];
 
   return (
-    <section className="rounded-xl border border-white/10 bg-white/5 p-4">
-      <h2 className="mb-3 font-semibold">Call information</h2>
+    <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+      <h2 className="mb-3 font-semibold text-stone-900">Call information</h2>
       {rows ? (
         <dl className="grid grid-cols-[5rem_1fr] gap-2 text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="contents">
-              <dt className="text-slate-400">{label}</dt>
-              <dd className="min-w-0 break-words text-slate-100">
+              <dt className="text-stone-500">{label}</dt>
+              <dd className="min-w-0 break-words text-stone-800">
                 {label === "Status" ? (
                   <span
                     className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold leading-5 ${statusStyle(value)}`}
@@ -51,7 +51,7 @@ export function OrderPanel({ order }: { order: OrderInfo | null }) {
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-stone-500">
           Customer details will appear after order verification.
         </p>
       )}
