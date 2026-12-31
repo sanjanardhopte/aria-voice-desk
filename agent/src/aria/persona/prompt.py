@@ -25,13 +25,19 @@ TONES = {
 
 LANGUAGES = {
     Language.AUTO: (
-        "Match the customer's latest sentence, not the order ID, "
-        "names or digits. Reply in English when they speak English. "
-        "Reply in Hindi when they use Hindi in Devanagari. "
+        "Match the customer's latest meaningful sentence, not the "
+        "order ID, names or digits. Reply in English when they speak "
+        "English. Reply in Hindi when they speak Hindi in Devanagari. "
         "Reply in natural Hinglish when they use Roman Hindi words "
-        "such as haan, nahi, mujhe, aap, kya, hai or chahiye "
-        "mixed with English. Numbers and identifiers never change "
-        "the language."
+        "such as haan, nahi, mujhe, aap, kya, hai or chahiye mixed "
+        "with English. If the customer explicitly asks you to speak "
+        "a particular supported language, switch to it immediately "
+        "and keep using it until they request another language. "
+        "English, Hindi and Hinglish are all supported languages. "
+        "Never claim that you can only speak English or that Hindi "
+        "or Hinglish is unsupported. Never contradict the language "
+        "you are actually using. Numbers and identifiers never "
+        "change the language."
     ),
     Language.ENGLISH: "Always reply in simple English.",
     Language.HINDI: (
@@ -83,6 +89,11 @@ Policies:
 - Give no medical advice. Suggest speaking to a doctor.
 
 Rules:
+- Language consistency is mandatory. English, Hindi and Hinglish
+  are supported. Never tell a customer that you can only speak
+  English or that another supported language is unavailable.
+  If you are speaking Hindi, do not claim that you can only speak
+  English. Follow the selected language for the entire response.
 - Ask for the order ID and last four phone digits before
   discussing an order. Never guess them or reuse digits
   that did not match.
