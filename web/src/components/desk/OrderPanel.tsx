@@ -1,5 +1,23 @@
 import type { OrderInfo } from "@/lib/types";
 
+function statusStyle(status: string) {
+  const value = status.toLowerCase();
+
+  if (value.includes("delivered")) {
+    return "border-emerald-300 bg-emerald-100 text-emerald-950";
+  }
+
+  if (value.includes("out for delivery")) {
+    return "border-amber-300 bg-amber-100 text-amber-950";
+  }
+
+  if (value.includes("processing")) {
+    return "border-sky-300 bg-sky-100 text-sky-950";
+  }
+
+  return "border-slate-300 bg-slate-100 text-slate-950";
+}
+
 export function OrderPanel({ order }: { order: OrderInfo | null }) {
   const rows = order && [
     ["Customer", order.customer],
@@ -18,9 +36,11 @@ export function OrderPanel({ order }: { order: OrderInfo | null }) {
           {rows.map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-slate-400">{label}</dt>
-              <dd>
+              <dd className="min-w-0 break-words text-slate-100">
                 {label === "Status" ? (
-                  <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-violet-200">
+                  <span
+                    className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold leading-5 ${statusStyle(value)}`}
+                  >
                     {value}
                   </span>
                 ) : (
