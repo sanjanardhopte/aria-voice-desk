@@ -1,14 +1,18 @@
-from datetime import UTC, datetime
-
 from livekit.agents import RunContext, function_tool
 from livekit.agents.llm import ToolError
 
 from aria.call import CallSession
-from aria.domain.errors import CancellationNotAllowed, VerificationFailed
+from aria.domain.errors import VerificationFailed
 from aria.domain.identifiers import normalize_order_id, normalize_phone_digits
 from aria.domain.order import Order
 from aria.domain.policy import is_cancellable
-from aria.tools.presenter import order_details
+from aria.services.cancellation_flow import confirmation_question
+from aria.tools.publisher import publish_order
+
+REPLY_HINT = (
+    "Say only the status and delivery details, then ask how you can help. "
+    "Do not mention cancellation, returns or damage unless the customer asks."
+)
 
 INCOMPLETE = "Ask for a three digit order ID and exactly four phone digits. Do not guess."
 MISMATCH = (
@@ -32,14 +36,12 @@ async def get_order_details(
         phone_last4: Last four digits of the customer's phone number.
     """
     order = await _verified_order(context.userdata, order_id, phone_last4)
-    return order_details(order, datetime.now(UTC))
+    return {**await publish_order(order), "reply_hint": REPLY_HINT}
 
 
 @function_tool
-async def cancel_order(
-    context: RunContext[CallSession], order_id: str, phone_last4: str
-) -> dict:
-    """Use only when the customer asks to cancel. Call again after a clear yes.
+async def cancel_order(context: RunContext[CallSession], order_id: str, phone_last4: str) -> None:
+    """Use only when the customer asks to cancel. It asks them to confirm aloud by itself.
 
     Args:
         order_id: Order ID spoken by the customer.
@@ -49,18 +51,17 @@ async def cancel_order(
     order = await _verified_order(call, order_id, phone_last4)
     if not is_cancellable(order):
         raise ToolError(f"{order.id} is {order.status} and cannot be cancelled.")
-    if not call.cancellations.confirm(order.id, _message_roles(context)):
-        return {
-            "result": "confirmation_required",
-            "order_id": order.id,
-            "item": order.item,
-            "next_step": "Ask for confirmation and wait. Do not call again until they answer.",
-        }
-    try:
-        cancelled = await call.orders.cancel(order.id, phone_last4)
-    except CancellationNotAllowed as error:
-        raise ToolError(str(error)) from error
-    return {"result": "cancelled", "order_id": cancelled.id}
+    question = confirmation_question(order, call.language, _latest_speech(context))
+    action = call.cancellations.start(order.id, order.phone_last4, question)
+    if action is None:
+        return
+    # not awaited: the question plays after this tool has finished
+    handle = context.session.say(question)
+    handle.add_done_callback(
+        lambda done: call.cancellations.question_finished(
+            action.action_id, done.interrupted or done.exception() is not None
+        )
+    )
 
 
 async def _verified_order(call: CallSession, order_id: str, phone_last4: str) -> Order:
@@ -79,7 +80,8 @@ async def _verified_order(call: CallSession, order_id: str, phone_last4: str) ->
     return order
 
 
-def _message_roles(context: RunContext[CallSession]) -> list[str]:
-    return [item.role for item in context.session.history.items if item.type == "message"]
-
-    
+def _latest_speech(context: RunContext[CallSession]) -> str:
+    for item in reversed(context.session.history.items):
+        if item.type == "message" and item.role == "user":
+            return item.text_content or ""
+    return ""

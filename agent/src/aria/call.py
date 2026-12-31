@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from aria.data.factory import create_order_repository
+from aria.persona.settings import Language
 from aria.services.attempts import AttemptLimiter
 from aria.services.cancellation import CancellationGate
 from aria.services.orders import OrderService
@@ -21,7 +22,8 @@ class CallSession:
     attempts: AttemptLimiter = field(default_factory=AttemptLimiter)
     customers: dict[str, str] = field(default_factory=dict)
     handoff: Handoff | None = None
+    language: Language = Language.AUTO
 
     @classmethod
-    async def create(cls) -> "CallSession":
-        return cls(OrderService(await create_order_repository()))
+    async def create(cls, language: Language = Language.AUTO) -> "CallSession":
+        return cls(OrderService(await create_order_repository()), language=language)

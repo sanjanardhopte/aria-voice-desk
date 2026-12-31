@@ -17,7 +17,7 @@ server = AgentServer()
 async def handle_call(ctx: agents.JobContext) -> None:
     settings = VoiceSettings.from_json(ctx.job.metadata)
     session = AgentSession[CallSession](
-        userdata=await CallSession.create(),
+        userdata=await CallSession.create(settings.language),
         stt=deepgram.STT(model="nova-3", language="hi"),
         llm=google.LLM(model="gemini-3.5-flash-lite"),
         tts=sarvam.TTS(
