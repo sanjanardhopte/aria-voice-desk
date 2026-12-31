@@ -36,6 +36,8 @@ def test_detects_explicit_english_switch_request():
         == "English"
     )
     assert detect_explicit_language_request("English please") == "English"
+    assert detect_explicit_language_request("Talk in English.") == "English"
+    assert detect_explicit_language_request("Speak English.") == "English"
 
 
 def test_detects_explicit_hindi_and_hinglish_switch_requests():

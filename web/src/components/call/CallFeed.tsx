@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef } from "react";
 
 import type { Handoff, Line, OrderInfo } from "@/lib/types";
+import type { Settings } from "@/hooks/useSettings";
 
 type Props = {
   onState: (state: AgentState) => void;
@@ -20,6 +21,8 @@ type Props = {
   onHandoff: (handoff: Handoff) => void;
   onFinished: () => void;
   onFail: (message: string) => void;
+  liveSettingsRequest: { id: number; speed: number; tone: Settings["tone"] } | null;
+  onLiveSettingsResult: (id: number, ok: boolean, message: string) => void;
 };
 
 export function CallFeed(props: Props) {
@@ -31,18 +34,68 @@ export function CallFeed(props: Props) {
     onHandoff,
     onFinished,
     onFail,
+    liveSettingsRequest,
+    onLiveSettingsResult,
   } = props;
 
-  const { state, agentAttributes } = useVoiceAssistant();
+  const { state, agent, agentAttributes } = useVoiceAssistant();
   const { localParticipant } = useLocalParticipant();
   const speaking = useIsSpeaking(localParticipant);
   const transcriptions = useTranscriptions();
   const handoffEvent = useRef<Line | null>(null);
+  const lastLiveSettingsRequest = useRef<number | null>(null);
 
   const order = agentAttributes?.order;
   const handoff = agentAttributes?.handoff;
   const ready =
     state === "listening" || state === "thinking" || state === "speaking";
+
+  useEffect(() => {
+    if (!liveSettingsRequest || !agent) return;
+    if (lastLiveSettingsRequest.current === liveSettingsRequest.id) return;
+
+    lastLiveSettingsRequest.current = liveSettingsRequest.id;
+
+    void (async () => {
+      try {
+        const raw = await localParticipant.performRpc({
+          destinationIdentity: agent.identity,
+          method: "aria.update_live_settings",
+          payload: JSON.stringify({
+            speed: liveSettingsRequest.speed,
+            tone: liveSettingsRequest.tone,
+          }),
+          responseTimeout: 10000,
+        });
+
+        const result = JSON.parse(raw) as {
+          ok?: boolean;
+          message?: string;
+        };
+
+        if (typeof result.ok !== "boolean") {
+          throw new Error("The agent returned an invalid settings response.");
+        }
+
+        onLiveSettingsResult(
+          liveSettingsRequest.id,
+          result.ok,
+          result.message ?? (result.ok ? "Live settings updated." : "The agent rejected the settings."),
+        );
+      } catch {
+        onLiveSettingsResult(
+          liveSettingsRequest.id,
+          false,
+          "Could not apply the change during this call. Please try again.",
+        );
+      }
+    })();
+  }, [
+    liveSettingsRequest,
+    agent,
+    localParticipant,
+    onLiveSettingsResult,
+  ]);
 
   useEffect(() => onState(state), [state, onState]);
   useEffect(() => onSpeaking(speaking), [speaking, onSpeaking]);

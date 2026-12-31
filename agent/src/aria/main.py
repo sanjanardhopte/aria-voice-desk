@@ -50,9 +50,16 @@ async def handle_call(ctx: agents.JobContext) -> None:
         ),
     )
 
+    aria = Aria(settings)
+
     await session.start(
         room=ctx.room,
-        agent=Aria(settings),
+        agent=aria,
+    )
+
+    ctx.room.local_participant.register_rpc_method(
+        "aria.update_live_settings",
+        aria.handle_live_settings_rpc,
     )
 
     await session.say(greeting_for(settings))

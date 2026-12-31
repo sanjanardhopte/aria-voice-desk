@@ -2,7 +2,7 @@
 
 import { type AgentState, LiveKitRoom } from "@livekit/components-react";
 import { Activity, Clock3, Headphones, Mic, MicOff, Phone, PhoneOff } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CallFeed } from "@/components/call/CallFeed";
 import { HandoffPanel } from "@/components/call/HandoffPanel";
@@ -12,11 +12,17 @@ import { useRecordCall } from "@/hooks/useCallHistory";
 import type { Handoff, Line, OrderInfo } from "@/lib/types";
 import { callView } from "@/lib/callState";
 
-import { useSettings } from "@/hooks/useSettings";
+import { useSettings, type Settings } from "@/hooks/useSettings";
 import { CallHistory } from "./CallHistory";
 import { OrderPanel } from "./OrderPanel";
 import { SampleOrders } from "./SampleOrders";
 import { SettingsPanel } from "./SettingsPanel";
+
+type LiveSettingsRequest = {
+  id: number;
+  speed: number;
+  tone: Settings["tone"];
+};
 
 export function VoiceDesk() {
   const { connection, error, starting, start, end, fail } = useCall();
@@ -29,6 +35,10 @@ export function VoiceDesk() {
   const [history, setHistory] = useState(false);
 
   const { settings, save } = useSettings();
+  const [liveSettingsRequest, setLiveSettingsRequest] = useState<LiveSettingsRequest | null>(null);
+  const [liveSettingsPending, setLiveSettingsPending] = useState(false);
+  const [liveSettingsMessage, setLiveSettingsMessage] = useState("");
+  const liveSettingsId = useRef(0);
   useRecordCall(connection !== null, { lines, order, handoff });
 
   const failAgent = useCallback(
@@ -57,6 +67,49 @@ export function VoiceDesk() {
     );
   }, []);
 
+  const handleSettingsChange = useCallback(
+    (next: Settings) => {
+      if (!connection) {
+        save(next);
+        return;
+      }
+
+      if (liveSettingsPending) return;
+
+      const request = {
+        id: ++liveSettingsId.current,
+        speed: next.speed,
+        tone: next.tone,
+      };
+
+      setLiveSettingsMessage("Applying live settings…");
+      setLiveSettingsPending(true);
+      setLiveSettingsRequest(request);
+    },
+    [connection, liveSettingsPending, save],
+  );
+
+  const handleLiveSettingsResult = useCallback(
+    (id: number, ok: boolean, message: string) => {
+      setLiveSettingsRequest((current) => {
+        if (!current || current.id !== id) return current;
+
+        if (ok) {
+          save({
+            ...settings,
+            speed: current.speed,
+            tone: current.tone,
+          });
+        }
+
+        setLiveSettingsMessage(message);
+        setLiveSettingsPending(false);
+        return null;
+      });
+    },
+    [save, settings],
+  );
+
   useEffect(() => {
     if (!connection) return;
     const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
@@ -64,14 +117,17 @@ export function VoiceDesk() {
   }, [connection]);
 
   const startCall = useCallback(() => {
+    if (starting) return;
+
     setLines([]);
+
     setOrder(null);
     setHandoff(null);
     setSeconds(0);
     setSpeaking(false);
     setAgent("disconnected");
     void start(settings);
-  }, [settings, start]);
+  }, [settings, start, starting]);
 
   const ready =
     agent === "listening" || agent === "thinking" || agent === "speaking";
@@ -153,7 +209,10 @@ export function VoiceDesk() {
             <SettingsPanel
               settings={settings}
               locked={connection !== null || starting}
-              onChange={save}
+              live={connection !== null}
+              livePending={liveSettingsPending}
+              liveMessage={liveSettingsMessage}
+              onChange={handleSettingsChange}
             />
           </aside>
 
@@ -278,6 +337,8 @@ export function VoiceDesk() {
             onHandoff={updateHandoff}
             onFinished={end}
             onFail={failAgent}
+            liveSettingsRequest={liveSettingsRequest}
+            onLiveSettingsResult={handleLiveSettingsResult}
           />
         </LiveKitRoom>
       )}
