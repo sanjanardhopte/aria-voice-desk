@@ -1,4 +1,9 @@
-import { AccessToken, RoomAgentDispatch, RoomConfiguration } from "livekit-server-sdk";
+import {
+  AccessToken,
+  RoomAgentDispatch,
+  RoomConfiguration,
+} from "livekit-server-sdk";
+import { limitTokenCreation } from "@/lib/rate-limit";
 
 const ALLOWED = {
   tone: ["friendly", "formal", "empathetic"],
@@ -48,8 +53,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Reject cross-origin browser requests. Requests without Origin remain
-  // possible for server-side health checks and trusted internal callers.
+  // Reject cross-origin browser requests.
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) {
     return Response.json(
@@ -59,19 +63,67 @@ export async function POST(request: Request) {
   }
 
   let body: unknown;
+
   try {
     const raw = await request.text();
+
     if (raw.length > 4096) {
       return Response.json(
         { error: "Settings payload is too large." },
         { status: 413, headers: { "Cache-Control": "no-store" } },
       );
     }
+
     body = JSON.parse(raw || "{}");
   } catch {
     return Response.json(
       { error: "Invalid request body." },
       { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Vercel sets x-real-ip to the visitor's public IP.
+  // Local development uses one shared local identifier.
+  const clientIp =
+    request.headers.get("x-real-ip")?.trim() ||
+    (process.env.NODE_ENV !== "production" ? "127.0.0.1" : null);
+
+  if (!clientIp) {
+    return Response.json(
+      { error: "Unable to identify request source." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Fail closed: do not issue a LiveKit token if Redis is unavailable.
+  try {
+    const result = await limitTokenCreation(clientIp);
+
+    if (!result.success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((result.reset - Date.now()) / 1000),
+      );
+
+      return Response.json(
+        { error: "Too many call requests. Please try again later." },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(retryAfter),
+            "X-RateLimit-Limit": String(result.limit),
+            "X-RateLimit-Remaining": "0",
+          },
+        },
+      );
+    }
+  } catch (error) {
+    console.error("Token rate limiter unavailable:", error);
+
+    return Response.json(
+      { error: "Voice service is temporarily unavailable." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 
