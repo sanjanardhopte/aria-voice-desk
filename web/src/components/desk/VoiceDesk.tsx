@@ -8,8 +8,10 @@ import { CallFeed } from "@/components/call/CallFeed";
 import { HandoffPanel } from "@/components/call/HandoffPanel";
 import { Transcript } from "@/components/call/Transcript";
 import { useCall } from "@/hooks/useCall";
+import { useRecordCall } from "@/hooks/useCallHistory";
 import type { Handoff, Line, OrderInfo } from "@/lib/types";
 
+import { CallHistory } from "./CallHistory";
 import { OrderPanel } from "./OrderPanel";
 import { SampleOrders } from "./SampleOrders";
 
@@ -26,7 +28,9 @@ export function VoiceDesk() {
   const [order, setOrder] = useState<OrderInfo | null>(null);
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [seconds, setSeconds] = useState(0);
-  
+  const [history, setHistory] = useState(false);
+  useRecordCall(connection !== null, { lines, order, handoff });
+
   const { settings, save } = useSettings();
   const failAgent = useCallback(
     () => fail("Aria unavailable", "Aria did not join. Check that the agent is running."),
@@ -72,9 +76,26 @@ export function VoiceDesk() {
           <h1 className="text-lg font-semibold">Aria Voice Desk</h1>
           <p className="text-sm text-slate-400">Aura Skincare support</p>
         </div>
-        <p className="rounded-full border border-white/10 px-3 py-1 text-sm">{link}</p>
+        <div className="flex items-center gap-3 text-sm">
+          <button
+            onClick={() => setHistory(!history)}
+            className="rounded-lg border border-white/10 px-3 py-1 hover:bg-white/10"
+          >
+            {history ? "Back to live call" : "Call history"}
+          </button>
+          <p className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1">
+            <span
+              className={`size-2 rounded-full ${link === "Connected" ? "bg-emerald-400" : error ? "bg-red-400" : "bg-slate-500"}`}
+              aria-hidden
+            />
+            {link}
+          </p>
+        </div>
       </header>
 
+      {history && <CallHistory />}
+
+      <div hidden={history}>
       <main className="mx-auto grid max-w-7xl gap-4 p-4 lg:grid-cols-[16rem_minmax(0,1fr)_18rem]">
         <SettingsPanel settings={settings} locked={connection !== null || starting} onChange={save} />
         <div className="order-first min-w-0 space-y-4 lg:order-none">
@@ -112,6 +133,7 @@ export function VoiceDesk() {
           <SampleOrders />
         </aside>
       </main>
+      </div>
 
       {connection && (
         <LiveKitRoom

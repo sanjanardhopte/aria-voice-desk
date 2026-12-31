@@ -51,6 +51,9 @@ class Aria(Agent):
             heard = detect_language(new_message.text_content or "")
             self._reply_language = heard or self._reply_language
             if self._reply_language:
+                # the voice reads digits in this language
+                code = "en-IN" if self._reply_language == "English" else "hi-IN"
+                self.session.tts.update_options(target_language_code=code)
                 turn_ctx.add_message(
                     role="system", content=f"Reply only in {self._reply_language}."
                 )

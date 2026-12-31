@@ -18,7 +18,15 @@ export function OrderPanel({ order }: { order: OrderInfo | null }) {
           {rows.map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-slate-400">{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                {label === "Status" ? (
+                  <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-violet-200">
+                    {value}
+                  </span>
+                ) : (
+                  value
+                )}
+              </dd>
             </div>
           ))}
         </dl>

@@ -40,6 +40,15 @@ class VoiceSettings:
     custom_instructions: str = ""
 
     @property
+    def stt_language(self) -> str:
+        return {
+            Language.AUTO: "multi",
+            Language.ENGLISH: "en",
+            Language.HINDI: "hi",
+            Language.HINGLISH: "multi",
+        }[self.language]
+
+    @property
     def tts_language(self) -> str:
         return "en-IN" if self.language is Language.ENGLISH else "hi-IN"
 
@@ -49,23 +58,40 @@ class VoiceSettings:
             data = json.loads(raw or "{}")
         except json.JSONDecodeError:
             return cls()
+
         if not isinstance(data, dict):
             return cls()
+
         return cls(
             speed=_speed(data.get("speed")),
             tone=_choice(Tone, data.get("tone"), Tone.FRIENDLY),
             voice=_choice(Voice, data.get("voice"), Voice.PRIYA),
             language=_choice(Language, data.get("language"), Language.AUTO),
-            reply_length=_choice(ReplyLength, data.get("reply_length"), ReplyLength.SHORT),
-            custom_instructions=str(data.get("custom_instructions") or "")[:MAX_CUSTOM_LENGTH],
+            reply_length=_choice(
+                ReplyLength,
+                data.get("reply_length"),
+                ReplyLength.SHORT,
+            ),
+            custom_instructions=str(
+                data.get("custom_instructions") or ""
+            )[:MAX_CUSTOM_LENGTH],
         )
 
 
 def _speed(value: object) -> float:
     if not isinstance(value, int | float) or not math.isfinite(value):
         return 1.0
+
     return min(max(float(value), MIN_SPEED), MAX_SPEED)
 
 
-def _choice[T: StrEnum](options: type[T], value: object, default: T) -> T:
-    return next((option for option in options if option == value), default)
+def _choice[T: StrEnum](
+    options: type[T],
+    value: object,
+    default: T,
+) -> T:
+    return next(
+        (option for option in options if option == value),
+        default,
+    )
+

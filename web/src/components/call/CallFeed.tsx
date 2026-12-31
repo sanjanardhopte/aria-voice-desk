@@ -61,7 +61,7 @@ export function CallFeed(props: Props) {
 
   useEffect(() => {
     if (ready) return;
-    const timer = setTimeout(() => onFail("Aria did not respond. Please try again."), 25000);
+    const timer = setTimeout(() => onFail("Aria did not respond. Please try again."), 45000);
     return () => clearTimeout(timer);
   }, [ready, onFail]);
 

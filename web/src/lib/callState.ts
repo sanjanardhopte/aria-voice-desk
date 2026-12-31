@@ -26,6 +26,6 @@ export function callView(input: Input) {
   if (!connected) return { link: "Not connected", status: hasCall ? "Call ended" : "Ready to call" };
 
   const activity = agent === "listening" && speaking ? "Listening" : ACTIVITY[agent];
-  if (!activity) return { link: "Connecting", status: "Waiting for Aria to join" };
+  if (!activity) return { link: "Connecting", status: "Waking Aria, this can take up to 20 seconds" };
   return { link: "Connected", status: activity };
 }

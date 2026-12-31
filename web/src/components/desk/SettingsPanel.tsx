@@ -18,7 +18,7 @@ export function SettingsPanel({ settings, locked, onChange }: Props) {
     <fieldset
         disabled={locked}
         title={locked ? "Settings are locked during a call" : undefined}
-        className="min-w-0 space-y-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm disabled:opacity-60 [&:disabled_*]:cursor-not-allowed"
+        className="min-w-0 self-start space-y-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm disabled:opacity-60 [&:disabled_*]:cursor-not-allowed"
         >
       <h2 className="text-base font-semibold">Voice settings</h2>
       <p className="text-slate-400">{locked ? "Locked during a call." : "Applies from next call."}</p>
