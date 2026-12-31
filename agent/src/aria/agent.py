@@ -64,5 +64,13 @@ class Aria(Agent):
                 code = "en-IN" if self._reply_language == "English" else "hi-IN"
                 self.session.tts.update_options(target_language_code=code)
                 turn_ctx.add_message(
-                    role="system", content=f"Reply only in {self._reply_language}."
+                    role="system",
+                    content=(
+                        f"LANGUAGE REQUIREMENT: Reply entirely in "
+                        f"{self._reply_language}. This language is supported. "
+                        "Do not claim that you can only speak English. "
+                        "Do not say this language is unavailable. "
+                        "Your spoken response and your statement about "
+                        "language availability must agree."
+                    ),
                 )
