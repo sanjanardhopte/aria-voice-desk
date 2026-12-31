@@ -2,17 +2,15 @@ import time
 
 from livekit.agents import Agent, llm
 
+from aria.persona.language import detect_language
 from aria.persona.prompt import build_instructions
-from aria.persona.settings import VoiceSettings
+from aria.persona.settings import Language, VoiceSettings
+from aria.services.cancellation import Execution
 from aria.services.cancellation_flow import resolve_cancellation
 from aria.tools.handoff import transfer_to_human
 from aria.tools.orders import cancel_order, get_order_details
-
-from aria.services.cancellation import Execution
 from aria.tools.publisher import publish_order
 
-from aria.persona.language import detect_language
-from aria.persona.settings import Language, VoiceSettings
 
 class Aria(Agent):
     def __init__(self, settings: VoiceSettings) -> None:
@@ -29,7 +27,7 @@ class Aria(Agent):
         # runs once per finished turn, never on partial transcripts
         call = self.session.userdata
         pending = call.cancellations.pending
-        
+
         note = await resolve_cancellation(
             self.session.userdata,
             self.session.llm,
@@ -44,7 +42,7 @@ class Aria(Agent):
         )
         if note:
             turn_ctx.add_message(role="system", content=note)
-        
+
         if pending and pending.execution is Execution.SUCCEEDED:
             order = await call.orders.find_verified(pending.order_id, pending.phone_last4)
             await publish_order(order)
@@ -53,4 +51,6 @@ class Aria(Agent):
             heard = detect_language(new_message.text_content or "")
             self._reply_language = heard or self._reply_language
             if self._reply_language:
-                turn_ctx.add_message(role="system", content=f"Reply only in {self._reply_language}.")
+                turn_ctx.add_message(
+                    role="system", content=f"Reply only in {self._reply_language}."
+                )

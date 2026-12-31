@@ -1,9 +1,44 @@
 import re
 
-NEUTRAL = set(
-    "order id ord phone number zero one two three four five six seven eight nine ten hundred "
-    "double triple शून्य एक दो तीन चार पांच पाँच छह सात आठ नौ दस सौ डबल ऑर्डर आईडी नंबर फोन".split()
-)
+NEUTRAL = {
+    "order",
+    "id",
+    "ord",
+    "phone",
+    "number",
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hundred",
+    "double",
+    "triple",
+    "शून्य",
+    "एक",
+    "दो",
+    "तीन",
+    "चार",
+    "पांच",
+    "पाँच",
+    "छह",
+    "सात",
+    "आठ",
+    "नौ",
+    "दस",
+    "सौ",
+    "डबल",
+    "ऑर्डर",
+    "आईडी",
+    "नंबर",
+    "फोन",
+}
 
 
 def detect_language(text: str) -> str | None:
