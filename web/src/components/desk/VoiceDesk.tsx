@@ -170,7 +170,7 @@ export function VoiceDesk() {
                   </span>
                   <span
                     role="status"
-                    className="flex items-center gap-1.5 rounded-full bg-[#e9f3ef] px-3 py-1.5 text-xs font-semibold text-teal-900"
+                    className="flex items-center gap-1.5 rounded-full bg-[#e9f3ef] px-3 py-1.5 text-xs font-semibold text-[#17443b]"
                   >
                     <Activity className="size-3.5" aria-hidden />
                     {status}
