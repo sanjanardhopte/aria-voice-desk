@@ -40,6 +40,23 @@ export function VoiceDesk() {
     setLines((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
   }, []);
 
+  const updateHandoff = useCallback((next: Handoff) => {
+    setHandoff(next);
+    setLines((old) =>
+      old.some((line) => line.id === "handoff-prepared")
+        ? old
+        : [
+            ...old,
+            {
+              id: "handoff-prepared",
+              speaker: "system",
+              text: "Human support handoff prepared. Live agent connection is not available in this demo.",
+              at: Date.now(),
+            },
+          ],
+    );
+  }, []);
+
   useEffect(() => {
     if (!connection) return;
     const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
@@ -258,7 +275,7 @@ export function VoiceDesk() {
             onSpeaking={setSpeaking}
             onLines={updateLines}
             onOrder={setOrder}
-            onHandoff={setHandoff}
+            onHandoff={updateHandoff}
             onFinished={end}
             onFail={failAgent}
           />

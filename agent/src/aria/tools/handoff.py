@@ -27,7 +27,7 @@ async def transfer_to_human(
     if call.handoff is not None:
         return {
             "result": "already_prepared",
-            "next_step": "The handoff is already prepared. Do not announce another transfer.",
+            "next_step": "The handoff is already prepared. Do not announce another transfer or claim that a human agent has joined.",
         }
 
     # Never trust an order ID supplied only by the language model.
@@ -47,6 +47,6 @@ async def transfer_to_human(
         "result": "handoff_prepared",
         "next_step": (
             "Tell the customer their request has been prepared for human support. "
-            "Do not claim that a human has joined or that a live transfer is complete."
+            "The demo has no staffed support queue. Do not claim that the case was sent to a queue, that a human has joined, or that a live transfer is complete."
         ),
     }

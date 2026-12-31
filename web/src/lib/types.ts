@@ -1,4 +1,4 @@
-export type Line = { id: string; speaker: "customer" | "aria"; text: string; at: number };
+export type Line = { id: string; speaker: "customer" | "aria" | "system"; text: string; at: number };
 
 export type OrderInfo = {
   order_id: string;

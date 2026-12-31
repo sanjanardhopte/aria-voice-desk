@@ -6,20 +6,9 @@ import type { Line } from "@/lib/types";
 
 type Props = { lines: Line[]; active: Line["speaker"] | null };
 
-function group(lines: Line[]) {
-  return [...lines]
-    .sort((a, b) => a.at - b.at)
-    .reduce<Line[]>((groups, line) => {
-      const last = groups.at(-1);
-      if (last?.speaker !== line.speaker) return [...groups, line];
-      return [...groups.slice(0, -1), { ...last, text: `${last.text} ${line.text}` }];
-    }, []);
-}
-
 export function Transcript({ lines, active }: Props) {
   const box = useRef<HTMLOListElement>(null);
   const follow = useRef(true);
-  const entries = group(lines);
 
   useEffect(() => {
     const element = box.current;
@@ -38,15 +27,38 @@ export function Transcript({ lines, active }: Props) {
       }}
       className="h-[min(58vh,38rem)] min-h-72 space-y-5 overflow-y-auto p-4 sm:p-6"
     >
-      {!entries.length && (
+      {!lines.length && (
         <li className="flex min-h-48 items-center justify-center text-center text-sm text-stone-400">
           Your conversation with Aria will appear here.
         </li>
       )}
 
-      {entries.map((line, index) => {
-        const live = index === entries.length - 1 && line.speaker === active;
+      {lines.map((line) => {
+        const system = line.speaker === "system";
         const aria = line.speaker === "aria";
+        const live = !system && line.speaker === active;
+
+        if (system) {
+          return (
+            <li key={line.id} className="flex justify-center py-2">
+              <div
+                role="status"
+                className="max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-800">
+                  {new Date(line.at).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  })} · System event
+                </p>
+                <p className="mt-1 text-sm leading-6 text-stone-800">
+                  {line.text}
+                </p>
+              </div>
+            </li>
+          );
+        }
 
         return (
           <li

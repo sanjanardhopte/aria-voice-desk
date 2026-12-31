@@ -8,7 +8,7 @@ import {
   useTranscriptions,
   useVoiceAssistant,
 } from "@livekit/components-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import type { Handoff, Line, OrderInfo } from "@/lib/types";
 
@@ -37,6 +37,7 @@ export function CallFeed(props: Props) {
   const { localParticipant } = useLocalParticipant();
   const speaking = useIsSpeaking(localParticipant);
   const transcriptions = useTranscriptions();
+  const handoffEvent = useRef<Line | null>(null);
 
   const order = agentAttributes?.order;
   const handoff = agentAttributes?.handoff;
@@ -58,7 +59,8 @@ export function CallFeed(props: Props) {
       at: entry.streamInfo.timestamp,
     }));
 
-    onLines([...new Map(lines.map((line) => [line.id, line])).values()]);
+    const unique = [...new Map(lines.map((line) => [line.id, line])).values()];
+    onLines(handoffEvent.current ? [...unique, handoffEvent.current] : unique);
   }, [transcriptions, onLines]);
 
   useEffect(() => {
@@ -84,6 +86,13 @@ export function CallFeed(props: Props) {
         throw new Error("Invalid handoff payload");
       }
 
+      handoffEvent.current = {
+        id: "handoff-prepared",
+        speaker: "system",
+        text: "Human support handoff prepared. Live agent connection is not available in this demo.",
+        at: Date.now(),
+      };
+
       onHandoff({
         reason: parsed.reason,
         summary: parsed.summary,
@@ -92,6 +101,7 @@ export function CallFeed(props: Props) {
         customer_verified: parsed.customer_verified === true,
       });
 
+      // Keep the handoff event visible alongside the conversation transcript.
       // The demo has no staffed support queue. Stop accepting customer audio
       // and close this voice session after Aria has had time to speak.
       void localParticipant.setMicrophoneEnabled(false);

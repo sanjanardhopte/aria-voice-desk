@@ -43,7 +43,7 @@ export function HandoffPanel({ handoff }: { handoff: Handoff }) {
             Support escalation
           </p>
           <h2 id="handoff-title" className="mt-1 text-xl font-semibold tracking-tight">
-            Your request is ready for human support
+            Your request has been prepared for human support
           </h2>
           <p className="mt-1 text-sm leading-6 text-stone-600">
             Aria has stopped listening so you will not accidentally trigger another
@@ -55,14 +55,17 @@ export function HandoffPanel({ handoff }: { handoff: Handoff }) {
       <div className="rounded-xl border border-amber-200 bg-white p-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-stone-800">
           <ShieldCheck className="size-4 text-amber-700" aria-hidden />
-          Handoff prepared — human connection not available in this demo
+          Case prepared · awaiting human-support integration
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
-          <div className="h-full w-full rounded-full bg-amber-600" />
+          <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
+            <span className="size-2 rounded-full bg-amber-600" aria-hidden />
+            Awaiting human-support integration
+          </div>
         </div>
         <p className="mt-2 text-xs leading-5 text-stone-500">
-          Human support integration is required to send this case to a staffed
-          support queue. No live agent has joined and no transfer is being claimed.
+          This case has been prepared, but it has not been sent to a staffed support
+          queue. No live agent has joined. A support-queue integration is still required.
         </p>
       </div>
 
